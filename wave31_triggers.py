@@ -123,16 +123,19 @@ def wave46(topic=None,state_dir=None):
 def wave48(topic=None,state_dir=None):
     import wave48_cookbook as w
     return w.run(topic,state_dir)
+def wave49(topic=None,state_dir=None):
+    import wave49_glimmer as w
+    return w.run(topic,state_dir)
 def wave32():
     import wave32_proposals as w
     return w.run_all()
-REGISTRY={"wave48":wave48,"cookbook":wave48,"wave46":wave46,"forever":wave46,"home":wave46,"wave45":wave45,"livenexus":wave45,"wave43":wave43,"nexus":wave43,"wave42":wave42,"aria":wave42,"wave41":wave41,"journal":wave41,"witness":wave41,"wave40":wave40,"funding":wave40,"wave39":wave39,"mempool":wave39,"testnet":wave39,"wave38":wave38,"localbrain":lambda topic=None,state_dir=None: wave38("localbrain",state_dir),"wave37":wave37,"brain":lambda topic=None,state_dir=None: wave37("brain",state_dir),"reload":lambda topic=None,state_dir=None: wave37("reload",state_dir),"hotreload":lambda topic=None,state_dir=None: wave37("reload",state_dir),"self-enhance37":lambda topic=None,state_dir=None: wave37("self-enhance37",state_dir),"wave36":wave36,"wave35":wave35,"aupr":aupr,"wave32":wave32,"proposals":wave32,"inventory":inventory,"amplifier":amplifier,
+REGISTRY={"wave49":wave49,"glimmer":wave49,"wave48":wave48,"cookbook":wave48,"wave46":wave46,"forever":wave46,"home":wave46,"wave45":wave45,"livenexus":wave45,"wave43":wave43,"nexus":wave43,"wave42":wave42,"aria":wave42,"wave41":wave41,"journal":wave41,"witness":wave41,"wave40":wave40,"funding":wave40,"wave39":wave39,"mempool":wave39,"testnet":wave39,"wave38":wave38,"localbrain":lambda topic=None,state_dir=None: wave38("localbrain",state_dir),"wave37":wave37,"brain":lambda topic=None,state_dir=None: wave37("brain",state_dir),"reload":lambda topic=None,state_dir=None: wave37("reload",state_dir),"hotreload":lambda topic=None,state_dir=None: wave37("reload",state_dir),"self-enhance37":lambda topic=None,state_dir=None: wave37("self-enhance37",state_dir),"wave36":wave36,"wave35":wave35,"aupr":aupr,"wave32":wave32,"proposals":wave32,"inventory":inventory,"amplifier":amplifier,
  "self-enhance":self_enhance,"self_enhance":self_enhance,
  "investigator":investigator}
 
 def run_trigger(name, state_dir=None, queue_fn=None, topic=None):
     raw=(name or "").strip()
-    if raw.lower().split(" ")[0] in ("aria","wave42","nexus","wave43","wave45","livenexus","forever","wave46","home","wave48","cookbook") and " " in raw:
+    if raw.lower().split(" ")[0] in ("aria","wave42","nexus","wave43","wave45","livenexus","forever","wave46","home","wave48","cookbook","wave49","glimmer") and " " in raw:
         head,_,tail=raw.partition(" ")
         if topic is None: topic=tail.strip()
         name=head
@@ -154,7 +157,7 @@ def run_trigger(name, state_dir=None, queue_fn=None, topic=None):
     try:
         r=(fn(state_dir=state_dir,queue_fn=queue_fn)
            if key.startswith("self") else
-           fn(topic=topic,state_dir=state_dir) if key in ("wave42","aria","wave43","nexus","wave46","forever","home","wave45","livenexus","wave48","cookbook") else fn(topic=topic) if key in ("aupr","wave35","wave36","wave37","wave38","wave39","wave40","funding","wave41","journal","witness","mempool","testnet","localbrain","brain","reload","hotreload","self-enhance37") or (key=="amplifier" and topic) else fn())
+           fn(topic=topic,state_dir=state_dir) if key in ("wave42","aria","wave43","nexus","wave46","forever","home","wave45","livenexus","wave48","cookbook","wave49","glimmer") else fn(topic=topic) if key in ("aupr","wave35","wave36","wave37","wave38","wave39","wave40","funding","wave41","journal","witness","mempool","testnet","localbrain","brain","reload","hotreload","self-enhance37") or (key=="amplifier" and topic) else fn())
     except Exception as e:
         return {"ok":False,"kind":"run","trigger":key,
                 "reply":f"{key} failed honestly: {type(e).__name__}"}

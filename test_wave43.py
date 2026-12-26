@@ -4,7 +4,7 @@ import wave31_triggers as t
 
 class Wave43(unittest.TestCase):
     def test_registry_schema_and_tiers(self):
-        r=w.seed_registry(); self.assertEqual(len(r.agents),5)
+        r=w.seed_registry(); self.assertEqual(len(r.agents),6)
         for a in r.agents.values(): self.assertEqual(w.validate_agent(a),[])
         self.assertEqual(w.tier(0),"Bronze"); self.assertEqual(w.tier(9500),"Diamond")
     def test_discover(self):

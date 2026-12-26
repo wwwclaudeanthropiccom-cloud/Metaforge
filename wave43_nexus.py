@@ -110,6 +110,9 @@ def seed_registry():
       "Meta Model API backend brain via wave37 router; key in env/vault only, spend-capped",
       ["llm-chat","reasoning"],8000,auth="bearer-env-only",
       endpoints=[{"type":"https","url":"https://api.meta.ai/v1"}]))
+    r.register(_agent("glimmer-brain","Muse Glimmer 1.5 (local brain)",
+      "30B Apache-2.0 multimodal local brain via muse-inference endpoint; falls back Ember/local until GPU home exists (wave49)",
+      ["llm-chat","multimodal","coding","agentic","long-context"],7000))
     r.register(_agent("openclaw-catalog","OpenClaw (catalog only)",
       "Catalog entry only; authorized use, Doug gate before any run",
       ["agent-framework-catalog"],3000))
@@ -296,7 +299,7 @@ def benchmark():
       "ledger_tamper_detected":tamper_detected,
       "ethics_block_rate":blocked/len(bad),
       "ethics_allow_rate_good":allowed/len(good),
-      "loss":"Seed registry is 5 local agents, not a live network; "
+      "loss":"Seed registry is 6 local agents, not a live network; "
              "nexus-agi.com liveness unverified from VM; reputation/"
              "marketplace/escrow are local simulations, no mainnet, "
              "no real payments, signatures are fields not yet PKI."}
