@@ -413,6 +413,14 @@ def adaptive_elite_fraction(diversity: float, mutation_pressure: float) -> float
     fraction = 0.12 - 0.07 * diversity + 0.025 * (pressure - 1.0)
     return max(0.04, min(0.16, fraction))
 
+def exponential_candidate_budget(mutation_pressure: float) -> int:
+    """Return a bounded exponential rollout size: 1, 2, 4, then 8."""
+    pressure = max(1.0, min(3.0, mutation_pressure))
+    if pressure <= 1.0:
+        return 1
+    exponent = max(1, math.floor(pressure))
+    return min(8, 2 ** exponent)
+
 def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
            generations: int = 60, population: int = 120,
            workspace_steering: bool = False) -> dict:
@@ -479,14 +487,19 @@ def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
                     strategy = (op_name, second)
             else:
                 op_name = strategy[0]
-            child = copy.deepcopy(parent)
-            for step in strategy:
-                child = OPERATORS[step](rng, child, mate)
-            if mutation_pressure >= 3.0 and rng.random() < 0.10:
-                child = random_tree(rng, rng.randint(2, 4))
-            if mutation_pressure > 1.0 and rng.random() < min(
-                    0.75, 0.25 + 0.15 * mutation_pressure):
-                child = op_subtree_mutation(rng, child)  # extra shake-up
+            candidates = []
+            for _ in range(exponential_candidate_budget(mutation_pressure)):
+                candidate = copy.deepcopy(parent)
+                for step in strategy:
+                    candidate = OPERATORS[step](rng, candidate, mate)
+                if mutation_pressure >= 3.0 and rng.random() < 0.10:
+                    candidate = random_tree(rng, rng.randint(2, 4))
+                if mutation_pressure > 1.0 and rng.random() < min(
+                        0.75, 0.25 + 0.15 * mutation_pressure):
+                    candidate = op_subtree_mutation(rng, candidate)
+                candidates.append(candidate)
+            child = max(candidates,
+                        key=lambda candidate: fitness(candidate, task.train))
             child_fit = fitness(child, task.train)
             bandit.update(op_name, child_fit - parent_fit, contexts=contexts)
             bandit.record_strategy(contexts, strategy, child_fit - parent_fit)
@@ -560,6 +573,8 @@ def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
         "reflection_log": reflection_log,
         "mutation_pressure": round(mutation_pressure, 4),
         "peak_mutation_pressure": round(peak_mutation_pressure, 4),
+        "peak_candidate_budget": exponential_candidate_budget(
+            peak_mutation_pressure),
         "adaptive_elite_fractions": adaptive_elite_fractions,
         "archive_size": len(archive),
         "archive_mate_visits": archive_mate_visits,

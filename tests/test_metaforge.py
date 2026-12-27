@@ -65,6 +65,13 @@ class TestMetaForge(unittest.TestCase):
         self.assertLessEqual(high, 0.16)
         self.assertGreater(low, high)
 
+    def test_exponential_candidate_budget_is_bounded(self):
+        self.assertEqual(mf.exponential_candidate_budget(1.0), 1)
+        self.assertEqual(mf.exponential_candidate_budget(1.5), 2)
+        self.assertEqual(mf.exponential_candidate_budget(2.25), 4)
+        self.assertEqual(mf.exponential_candidate_budget(3.0), 8)
+        self.assertEqual(mf.exponential_candidate_budget(100.0), 8)
+
     def test_meta_memory_round_trip_preserves_learning(self):
         bandit = mf.OperatorBandit()
         bandit.update("recombine", 0.2, contexts=["weights:late"])
