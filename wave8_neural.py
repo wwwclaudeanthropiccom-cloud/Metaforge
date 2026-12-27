@@ -38,6 +38,30 @@ class KAN:
     def fit(s,X,y): s.w=ridge_fit([s.feats(x) for x in X],y,1e-5); return s
     def predict(s,X): return [sum(w*f for w,f in zip(s.w,s.feats(x))) for x in X]
 
+def exponential_ensemble_size(level: int) -> int:
+    """Return a bounded exponential ensemble size: 1, 2, 4, then 8."""
+    level = max(0, min(3, int(level)))
+    return 1 << level
+
+class ExponentialKANEnsemble:
+    """Bootstrap KAN ensemble with bounded exponential member scaling."""
+    def __init__(s, level=3, seed=0):
+        s.level = max(0, min(3, int(level)))
+        s.seed = seed
+        s.models = []
+    def fit(s, X, y):
+        rng = random.Random(s.seed)
+        s.models = []
+        for member in range(exponential_ensemble_size(s.level)):
+            sample = [rng.randrange(len(X)) for _ in X]
+            model = KAN(1, seed=s.seed + member)
+            model.fit([X[i] for i in sample], [y[i] for i in sample])
+            s.models.append(model)
+        return s
+    def predict(s, X):
+        predictions = [model.predict(X) for model in s.models]
+        return [statistics.fmean(values) for values in zip(*predictions)]
+
 class TinyMoE:
     """Mixture of experts, softmax gate, laggard supervision (Taiwan LSM idea)."""
     def __init__(s,nexperts=4,seed=0):

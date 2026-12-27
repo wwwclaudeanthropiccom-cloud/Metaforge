@@ -8,6 +8,13 @@ class T(unittest.TestCase):
     def test_kan(self):
         k=KAN(1).fit(self.X[::2],self.y[::2])
         self.assertLess(mse(k.predict(self.X[1::2]),self.y[1::2]),0.01)
+    def test_exponential_kan_ensemble(self):
+        self.assertEqual([exponential_ensemble_size(i) for i in range(4)],
+                         [1,2,4,8])
+        ensemble=ExponentialKANEnsemble(level=3,seed=1).fit(
+            self.X[::2],self.y[::2])
+        self.assertEqual(len(ensemble.models),8)
+        self.assertLess(mse(ensemble.predict(self.X[1::2]),self.y[1::2]),0.01)
     def test_moe(self):
         m=TinyMoE(4,1).fit(self.X[::2],self.y[::2],epochs=10)
         self.assertLess(mse(m.predict(self.X[1::2]),self.y[1::2]),0.05)
