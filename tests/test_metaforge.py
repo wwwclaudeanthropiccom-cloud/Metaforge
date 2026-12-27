@@ -48,6 +48,14 @@ class TestMetaForge(unittest.TestCase):
         self.assertTrue(
             any("low diversity" in line for line in result["reflection_log"]))
 
+    def test_mutation_pressure_backoff_is_bounded_exponential(self):
+        pressure = 1.0
+        schedule = [pressure]
+        for _ in range(5):
+            pressure = mf.next_mutation_pressure(pressure)
+            schedule.append(pressure)
+        self.assertEqual(schedule, [1.0, 1.5, 2.25, 3.0, 3.0, 3.0])
+
     def test_meta_memory_round_trip_preserves_learning(self):
         bandit = mf.OperatorBandit()
         bandit.update("recombine", 0.2, contexts=["weights:late"])

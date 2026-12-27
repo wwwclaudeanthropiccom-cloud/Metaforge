@@ -402,6 +402,10 @@ STEERING_BIAS = {
     "recombiner": "recombine",  # rich archive -> mix building blocks
 }
 
+def next_mutation_pressure(current: float) -> float:
+    """Apply bounded exponential backoff to escape repeated search stagnation."""
+    return min(3.0, current * 1.5)
+
 def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
            generations: int = 60, population: int = 120,
            workspace_steering: bool = False) -> dict:
@@ -410,6 +414,7 @@ def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
     best_fit, best = scored[0]
     reflection_log, stale, low_diversity_generations = [], 0, 0
     mutation_pressure = 1.0
+    peak_mutation_pressure = mutation_pressure
     workspace = GlobalWorkspace() if workspace_steering else None
     self_model = SelfModel() if workspace_steering else None
     steering_bias = None
@@ -460,7 +465,8 @@ def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
             child = copy.deepcopy(parent)
             for step in strategy:
                 child = OPERATORS[step](rng, child, mate)
-            if mutation_pressure > 1.0 and rng.random() < 0.4:
+            if mutation_pressure > 1.0 and rng.random() < min(
+                    0.75, 0.25 + 0.15 * mutation_pressure):
                 child = op_subtree_mutation(rng, child)  # extra shake-up
             child_fit = fitness(child, task.train)
             bandit.update(op_name, child_fit - parent_fit, contexts=contexts)
@@ -484,8 +490,11 @@ def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
                 reflection_log.append(f"gen {gen}: progress resumed; mutation pressure back to normal")
         else:
             stale += 1
-        if (stale >= 8 or low_diversity_generations >= 3) and mutation_pressure == 1.0:
-            mutation_pressure = 1.8
+        if stale >= 8 or low_diversity_generations >= 3:
+            previous_pressure = mutation_pressure
+            mutation_pressure = next_mutation_pressure(mutation_pressure)
+            peak_mutation_pressure = max(
+                peak_mutation_pressure, mutation_pressure)
             reasons = []
             if stale >= 8:
                 reasons.append(f"no improvement for {stale} generations")
@@ -496,6 +505,8 @@ def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
             reflection_log.append(
                 f"gen {gen}: {' and '.join(reasons)}; raising mutation pressure and "
                 f"favouring operators the meta-learner rates highest")
+            reflection_log[-1] += (
+                f" ({previous_pressure:.2f}x -> {mutation_pressure:.2f}x)")
             stale = 0
             low_diversity_generations = 0
 
@@ -528,6 +539,8 @@ def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
         "train_fitness": round(best_fit, 4),
         "held_out_test_fitness": round(fitness(best, task.test), 4),
         "reflection_log": reflection_log,
+        "mutation_pressure": round(mutation_pressure, 4),
+        "peak_mutation_pressure": round(peak_mutation_pressure, 4),
         "archive_size": len(archive),
         "workspace_log": workspace_log,
         "steering_counts": steering_counts,

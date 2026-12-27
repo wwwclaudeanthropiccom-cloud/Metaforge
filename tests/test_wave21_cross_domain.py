@@ -18,6 +18,11 @@ class TestWave21(unittest.TestCase):
             t = make_task(d, "logistic", 1, n=20)
             self.assertEqual(len(t.xs), 20)
 
+    def test_make_task_is_deterministic(self):
+        first = make_task("finance", "exponential", 7)
+        second = make_task("finance", "exponential", 7)
+        self.assertEqual(first, second)
+
     def test_shared_graph(self):
         lib, graph = build_shared_knowledge(0)
         self.assertEqual(graph.shared_concepts("math", "physics"),

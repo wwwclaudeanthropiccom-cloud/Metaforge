@@ -71,7 +71,9 @@ class Task:
 
 def make_task(domain: str, prototype: str, seed: int, n: int = 60,
               noise: float = 0.03) -> Task:
-    rng = random.Random(hash((domain, prototype, seed)) & 0xFFFFFFFF)
+    task_key = f"{domain}|{prototype}|{seed}".encode()
+    task_seed = int.from_bytes(hashlib.sha256(task_key).digest()[:8], "big")
+    rng = random.Random(task_seed)
     a = rng.uniform(0.8, 1.4)
     b = rng.uniform(0.9, 1.6)
     lo, hi = DOMAIN_INFO[domain][2]
