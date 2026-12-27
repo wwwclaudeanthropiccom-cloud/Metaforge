@@ -406,6 +406,13 @@ def next_mutation_pressure(current: float) -> float:
     """Apply bounded exponential backoff to escape repeated search stagnation."""
     return min(3.0, current * 1.5)
 
+def adaptive_elite_fraction(diversity: float, mutation_pressure: float) -> float:
+    """Balance exploitation and diversity using bounded, conservative schedules."""
+    diversity = max(0.0, min(1.0, diversity))
+    pressure = max(1.0, min(3.0, mutation_pressure))
+    fraction = 0.12 - 0.07 * diversity + 0.025 * (pressure - 1.0)
+    return max(0.04, min(0.16, fraction))
+
 def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
            generations: int = 60, population: int = 120,
            workspace_steering: bool = False) -> dict:
@@ -430,20 +437,30 @@ def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
     # Preserves diverse building blocks that pure elitism would discard;
     # mates are sometimes drawn from the archive (dynamic diversity).
     archive = {}
+    archive_mate_visits = {}
+    adaptive_elite_fractions = []
     def archive_add(fit, prog):
         descriptor = expression_descriptor(prog)
         if descriptor not in archive or fit > archive[descriptor][0]:
             archive[descriptor] = (fit, prog)
+            archive_mate_visits.setdefault(descriptor, 0)
     for fit, prog in scored[:20]:
         archive_add(fit, prog)
 
     for gen in range(generations):
-        elites = [p for _, p in scored[:10]]
+        elite_fraction = adaptive_elite_fraction(
+            len({to_str(p) for _, p in scored[:40]}) / 40,
+            mutation_pressure)
+        adaptive_elite_fractions.append(round(elite_fraction, 4))
+        elites = [p for _, p in scored[:max(2, round(population * elite_fraction))]]
         children = list(elites)
         while len(children) < population:
             parent_fit, parent = rng.choice(scored[:40])
             if archive and rng.random() < 0.25:
-                mate = rng.choice(list(archive.values()))[1]
+                rare_niche = min(archive,
+                                 key=lambda d: archive_mate_visits[d])
+                mate = archive[rare_niche][1]
+                archive_mate_visits[rare_niche] += 1
             else:
                 mate = rng.choice(scored[:40])[1]
             phase = search_phase(gen, generations)
@@ -465,6 +482,8 @@ def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
             child = copy.deepcopy(parent)
             for step in strategy:
                 child = OPERATORS[step](rng, child, mate)
+            if mutation_pressure >= 3.0 and rng.random() < 0.10:
+                child = random_tree(rng, rng.randint(2, 4))
             if mutation_pressure > 1.0 and rng.random() < min(
                     0.75, 0.25 + 0.15 * mutation_pressure):
                 child = op_subtree_mutation(rng, child)  # extra shake-up
@@ -541,7 +560,9 @@ def evolve(task: Task, bandit: OperatorBandit, rng: random.Random,
         "reflection_log": reflection_log,
         "mutation_pressure": round(mutation_pressure, 4),
         "peak_mutation_pressure": round(peak_mutation_pressure, 4),
+        "adaptive_elite_fractions": adaptive_elite_fractions,
         "archive_size": len(archive),
+        "archive_mate_visits": archive_mate_visits,
         "workspace_log": workspace_log,
         "steering_counts": steering_counts,
     }

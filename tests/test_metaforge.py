@@ -56,6 +56,15 @@ class TestMetaForge(unittest.TestCase):
             schedule.append(pressure)
         self.assertEqual(schedule, [1.0, 1.5, 2.25, 3.0, 3.0, 3.0])
 
+    def test_adaptive_elite_fraction_stays_bounded(self):
+        low = mf.adaptive_elite_fraction(0.1, 3.0)
+        high = mf.adaptive_elite_fraction(0.9, 1.0)
+        self.assertGreaterEqual(low, 0.04)
+        self.assertLessEqual(low, 0.16)
+        self.assertGreaterEqual(high, 0.04)
+        self.assertLessEqual(high, 0.16)
+        self.assertGreater(low, high)
+
     def test_meta_memory_round_trip_preserves_learning(self):
         bandit = mf.OperatorBandit()
         bandit.update("recombine", 0.2, contexts=["weights:late"])
